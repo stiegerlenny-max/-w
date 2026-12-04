@@ -1,0 +1,44 @@
+
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gradle-Projekt finden
+        run: |
+          echo "Dateien im Repository:"
+          find . -maxdepth 5 \( -name gradlew -o -name build.gradle \)
+
+          WRAPPER=$(find . -name gradlew -not -path '*/.gradle/*' | head -n 1)
+
+          if [ -z "$WRAPPER" ]; then
+            echo "FEHLER: gradlew fehlt!"
+            exit 1
+          fi
+
+          DIR=$(dirname "$WRAPPER")
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+
+      - name: Bauen
+        run: |
+          cd "$DIR"
+          chmod +x gradlew
+          ./gradlew build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crystal-switch
+          path: "**/build/libs/*.jar"
